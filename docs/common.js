@@ -17,6 +17,8 @@ function cards(rows,actions){
   node('h3',r.subject||r.fileName||'Văn bản',a);node('p',[r.agency,r.field].filter(Boolean).join(' · '),a);node('span',r.effect||'Chưa xác minh',a).className='badge';
   const bar=node('div','',a);bar.className='line';
   if(!r.deleted&&/^[\w-]+$/.test(r.id))button(bar,'Xem tài liệu',()=>preview71(r),'');
+  const ext=(r.fileName||'').match(/\.(pdf|docx?)$/i);
+  if(ext)node('b',ext[1].toUpperCase(),bar).className='format';
   actions(r,bar);
  }
  if(pages>1){
@@ -43,11 +45,11 @@ function unit72(value){
 function applyConfig(c={}){
  settings={...settings,...c};
  if(c.site)$('site').textContent=c.site;
- $('unit').textContent=unit72(c.unit);
+ $('footerUnit').textContent=$('unit').textContent=unit72(c.unit);
  if(c.color)document.documentElement.style.setProperty('--navy',c.color);
  for(const id of ['logo','loginlogo'])if($(id))$(id).src=c.logo||'mttq.svg';
  document.querySelector('.hero').style.backgroundImage=c.banner?'linear-gradient(90deg,#091c39ef,#0e254eb0),url("'+c.banner+'")':'';
- $('foot').textContent=[c.footer||'Kho văn bản AI · V7.2 PRO',c.contact].filter(Boolean).join('  |  ');
+ $('foot').textContent=[c.footer||'© 2026 · '+(c.site||'Kho văn bản AI'),c.contact].filter(Boolean).join('  |  ');
  $('stats').hidden=c.stats===false
 }
 function theme(d){document.body.classList.toggle('dark',d);$('night').textContent=d?'☀ Sáng':'☾ Tối'}
@@ -61,6 +63,17 @@ function preview71(r){
  link(bar,'Mở / In ↗',url+'/view');link(bar,'Tải xuống','https://drive.google.com/uc?export=download&id='+r.id);
  const copy=button(bar,'Sao chép liên kết',async()=>{try{await navigator.clipboard.writeText(url+'/view');copy.textContent='Đã sao chép'}catch{prompt('Liên kết',url+'/view')}});
  const qr=node('div','',body);button(bar,'Mã QR',()=>{if(qr.childNodes.length)qr.replaceChildren();else qr.append(qr71(url+'/view'))});
+ button(bar,'Toàn màn hình',async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await frame.requestFullscreen()}
+  catch{$('preview').classList.toggle('expanded')}
+ });
  const frame=node('iframe','',body);frame.title='Bản xem trước Google Drive';frame.src=url+'/preview';frame.allowFullscreen=true;
- $('preview').onclose=()=>body.replaceChildren();$('preview').showModal()
+ $('preview').onclose=()=>{body.replaceChildren();$('preview').classList.remove('expanded')};$('preview').showModal()
+}
+if('serviceWorker' in navigator && location.protocol==='https:'){
+ navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();$('install').hidden=false;
+  $('install').onclick=async()=>{await event.prompt();$('install').hidden=true}
+ });
 }

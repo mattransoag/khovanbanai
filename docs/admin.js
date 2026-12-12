@@ -98,6 +98,8 @@ $('start').onclick=()=>run(async()=>{
  const files=[...$('files').files],ai=$('ai').checked;
  if(!files.length)throw Error('Hãy chọn tệp trước.');
  $('progress').replaceChildren();let saved=0;
+ const meter=node('progress','',$('progress'));meter.max=files.length;meter.value=0;
+ const status=node('b','0 / '+files.length,$('progress'));
  for(const f of files){
   if(!token)return;
   const item=node('p',f.name+' • Đang xử lý…',$('progress'));
@@ -112,7 +114,7 @@ $('start').onclick=()=>run(async()=>{
    }
    if(result.ok)saved++;
    item.textContent=f.name+' • '+(result.ok?'Đã lưu':result.message||'Chưa lưu')
-  }catch(e){item.textContent=f.name+' • '+e.message}
+  }catch(e){item.textContent=f.name+' • '+e.message}finally{meter.value++;status.textContent=meter.value+' / '+files.length+' tệp đã xử lý'}
  }
  $('files').value='';$('ai').checked=false;if(token)await load('Đã lưu '+saved+'/'+files.length+' tệp.')
 });

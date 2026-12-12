@@ -10,6 +10,20 @@ function filteredAdmin(){return rows.filter(r=>r.deleted===(tab==='Thùng rác')
 function dashboard(live){
  const d=$('dashboard');d.replaceChildren();if(tab!=='Tổng quan')return;
  node('h2','Tổng quan kho',d);
+ const missing=live.filter(r=>!r.number||!r.date||!r.subject||!r.agency).length;
+ const unchecked=live.filter(r=>!r.effect||r.effect==='Chưa xác minh').length;
+ node('p',missing+' văn bản thiếu thông tin chính · '+unchecked+' văn bản chưa xác minh hiệu lực',d).className='warning73';
+ if(!reader){
+  const health=node('div','',d);health.className='line';
+  const check=button(health,'Kiểm tra dịch vụ',async()=>{
+   check.disabled=true;
+   try{
+    const h=await api('health');
+    check.textContent='Sheets '+(h.sheet?'✓':'✗')+' · Drive '+(h.drive?'✓':'✗')+' · Gemini '+(h.geminiKey?'đã đặt khóa':'thiếu khóa');
+   }catch(e){check.textContent='Thử lại';say(e.message)}finally{check.disabled=false}
+  });
+  node('small','Thử phản hồi Gemini trong Cấu hình',health);
+ }
  for(const [key,label] of [['agency','Cơ quan ban hành'],['year','Năm ban hành']]){
   const counts=new Map();
   for(const r of live){const v=r[key]||'Chưa xác định';counts.set(v,(counts.get(v)||0)+1)}
