@@ -1,9 +1,11 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kho văn bản AI</title>
-<link rel="stylesheet" href="style.css">
-<header><strong>▤　KHO VĂN BẢN AI</strong><a href="admin.html">Quản trị ↗</a></header>
-<main><section><small>THƯ VIỆN SỐ　 /　 TRA CỨU</small><h1>Tìm văn bản</h1>
-<div id="gateway"><p>Tra cứu theo số ký hiệu, trích yếu hoặc cơ quan ban hành trong kho văn bản hiện tại.</p><a id="direct">Tra cứu trên Google Apps Script ↗</a></div><div id="search" hidden><form><input type="search" aria-label="Từ khóa" placeholder="Số ký hiệu, trích yếu, cơ quan…"><button>Tìm kiếm</button></form>
-<div id="filters"><select aria-label="Loại văn bản"><option value="">Tất cả loại văn bản</option></select><select aria-label="Năm"><option value="">Tất cả các năm</option></select><button id="reset">Xóa lọc</button></div></div></section>
-<aside><b id="status" role="status">Đang kiểm tra danh mục công khai…</b><a id="old">Mở kho gốc ↗</a></aside>
-<div id="list"></div><nav hidden><button id="prev">← Trước</button> <span></span> <button id="next">Sau →</button></nav></main>
-<script src="config.js"></script><script src="app.js"></script></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Kho văn bản AI • Tra cứu</title><link rel="stylesheet" href="style.css?v=70"></head>
+<body><header><a class="brand" href="index.html"><i>▤</i> Kho văn bản AI <small>V7.0</small></a><a href="admin.html">Quản trị →</a></header>
+<main>
+<section class="hero"><small>THƯ VIỆN SỐ　 /　 DANH MỤC CÔNG KHAI</small><h1>Tra cứu văn bản</h1>
+<form id="find"><input id="q" type="search" aria-label="Tìm kiếm" placeholder="Số ký hiệu, trích yếu, cơ quan ban hành…"><button>Tìm kiếm</button></form>
+<div class="line"><select id="agency" aria-label="Cơ quan"><option value="">Mọi cơ quan</option></select><select id="type" aria-label="Loại"><option value="">Mọi loại văn bản</option></select><select id="year" aria-label="Năm"><option value="">Mọi năm</option></select><button id="reset" class="light">Xóa lọc</button></div></section>
+<div class="line"><span id="status" role="status">Đang kết nối…</span><button id="reload" class="light">↻ Làm mới</button><a id="legacy">Mở kho gốc ↗</a></div>
+<div id="stats" class="stats"></div>
+<div class="line"><button id="all">Danh mục</button><button id="saved" class="light">☆ Đã lưu</button><span id="count"></span></div>
+<div id="rows"></div><nav id="pager"></nav>
+</main><script src="config.js"></script><script src="common.js?v=70"></script><script src="app.js?v=70"></script></body></html>

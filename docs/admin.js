@@ -1,0 +1,117 @@
+'use strict';
+$('legacy').href=GAS+'?page=admin';
+let token='',rows=[],tab='Kho văn bản',timer,working=false;
+const say=s=>$('status').textContent=s;
+function end(){
+ clearTimeout(timer);token='';rows=[];page=0;tab='Kho văn bản';
+ $('login').hidden=false;$('panel').hidden=$('logout').hidden=true;
+ $('editor').close();$('files').value=$('q').value=$('pw').value='';$('ai').checked=false;
+ for(const k of ['rows','fields','progress','out','stats','pager'])$(k).replaceChildren();
+ say('Phiên đã kết thúc. Vui lòng đăng nhập lại.')
+}
+async function api(action,body={}){
+ const session=token;
+ const res=await request({v:7,token,action,...body});
+ if(session!==token)throw Error('Phiên đã thay đổi.');
+ if(res.error){if(res.error.includes('Phiên Admin'))end();throw Error(res.error)}
+ if(!('data' in res))throw Error('Cần cập nhật GAS V7.0.');
+ return res.data
+}
+async function run(fn){
+ if(working)return;working=true;say('Đang xử lý…');
+ try{await fn()}catch(e){say(e.message)}finally{working=false}
+}
+$('login').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const check=await request(null,'version7').catch(()=>null);
+ if(check?.version!==7){$('pw').value='';throw Error('Chưa kết nối được GAS V7. Mật khẩu chưa được gửi. Dùng Quản trị GAS trong lúc chờ cập nhật.')}
+ const password=$('pw').value;$('pw').value='';
+ const a=await api('login',{password});if(!a.token)throw Error('Không thể đăng nhập.');
+ token=a.token;timer=setTimeout(end,Math.min(30,a.expiresMinutes||30)*60000);
+ $('login').hidden=true;$('panel').hidden=$('logout').hidden=false;
+ show(tab);await load()
+})};
+$('logout').onclick=()=>{request({v:7,token,action:'logout'}).catch(()=>{});end()};
+async function load(msg='Đã đồng bộ danh mục.'){
+ rows=await api('list');render();say(msg)
+}
+function show(name){
+ tab=name;page=0;$('q').value='';$('upload').hidden=tab!=='Tải lên';$('tools').hidden=tab!=='Hệ thống';
+ $('documents').hidden=!$('upload').hidden||!$('tools').hidden;
+ for(const b of $('tabs').children)b.className=b.textContent===tab?'':'light';
+ render()
+}
+for(const label of ['Kho văn bản','Tải lên','Thùng rác','Hệ thống'])button($('tabs'),label,()=>show(label));
+button($('tabs'),'↻ Đồng bộ',()=>run(()=>load()));
+function render(){
+ const live=rows.filter(r=>!r.deleted);
+ stat([['Trong kho',live.length],['Công khai',live.filter(r=>r.published).length],['Thùng rác',rows.length-live.length]]);
+ cards(rows.filter(r=>r.deleted===(tab==='Thùng rác')&&matches(r)),(r,bar)=>{
+  if(!r.deleted){
+   node('small',r.published?'CÔNG KHAI':'NỘI BỘ',bar);
+   button(bar,'Chỉnh sửa',()=>run(async()=>{
+    const data=await form('Sửa danh mục chính',r,[['agency','Cơ quan'],['type','Loại văn bản',true],['subject','Trích yếu'],['number','Số ký hiệu']],true);
+    if(!data){say('Đã hủy.');return}
+    if(data.published&&!confirm('Công khai thông tin và liên kết tệp trên Internet? Quyền xem tệp Drive giữ nguyên.')){say('Đã hủy.');return}
+    await api('edit',{...data,id:r.id,rev:r.rev});await load('Đã lưu danh mục chính.')
+   }))
+  }
+  const verb=r.deleted?'Khôi phục':'Chuyển vào thùng rác';
+  button(bar,verb,()=>run(async()=>{
+   if(!confirm(verb+' cả tệp Drive và mục trong danh mục? '+(r.number||r.subject))){say('Đã hủy.');return}
+   await api(r.deleted?'restore':'delete',{id:r.id});await load(r.deleted?'Đã khôi phục ở chế độ nội bộ.':'Đã chuyển vào thùng rác.')
+  }))
+ })
+}
+$('q').oninput=()=>{page=0;render()};
+function form(title,values,fields,pub=false){
+ return new Promise(resolve=>{
+  $('title').textContent=title;$('fields').replaceChildren();
+  for(const [key,label,optional] of fields){
+   const input=node('input','',node('label',label,$('fields')));input.name=key;input.required=!optional;input.value=values[key]||'';input.maxLength=3000
+  }
+  if(pub){const box=node('input','',node('label','Cho phép công khai thông tin và liên kết ',$('fields')));box.type='checkbox';box.name='published';box.checked=values.published}
+  let result=null;
+  $('edit').onsubmit=e=>{e.preventDefault();result=Object.fromEntries(new FormData($('edit')));if(pub)result.published=!!result.published;$('editor').close()};
+  $('editor').onclose=()=>{resolve(result);$('fields').replaceChildren()};
+  $('cancel').onclick=()=>$('editor').close();$('editor').showModal()
+ })
+}
+$('drop').ondragover=e=>e.preventDefault();
+$('drop').ondrop=e=>{e.preventDefault();$('files').files=e.dataTransfer.files};
+function encode(file){return new Promise((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=()=>fail(Error('Lỗi đọc tệp.'));f.readAsDataURL(file)})}
+$('start').onclick=()=>run(async()=>{
+ const files=[...$('files').files],ai=$('ai').checked;
+ if(!files.length)throw Error('Hãy chọn tệp trước.');
+ $('progress').replaceChildren();let saved=0;
+ for(const f of files){
+  if(!token)return;
+  const item=node('p',f.name+' • Đang xử lý…',$('progress'));
+  try{
+   if(!/\.(pdf|docx?)$/i.test(f.name)||!f.size||f.size>10485760)throw Error('Tệp trống, sai định dạng hoặc quá 10 MB.');
+   const file={name:f.name,mimeType:f.type,base64:await encode(f)};
+   let result=ai?await api('upload',{file}):{needsReview:true};
+   if(result.needsReview){
+    const meta=await form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]]);
+    if(!meta){item.textContent=f.name+' • Đã bỏ qua';continue}
+    result=await api('manual',{file,meta})
+   }
+   if(result.ok)saved++;
+   item.textContent=f.name+' • '+(result.ok?'Đã lưu':result.message||'Chưa lưu')
+  }catch(e){item.textContent=f.name+' • '+e.message}
+ }
+ $('files').value='';$('ai').checked=false;if(token)await load('Đã lưu '+saved+'/'+files.length+' tệp.')
+});
+const output=text=>node('p',text,$('out'));
+for(const action of ['health','backup','logs','folders','folder'])$(action).onclick=()=>run(async()=>{
+ $('out').replaceChildren();
+ if(action==='backup'&&!confirm('Tạo bản sao toàn bộ bảng tính trong Drive? Bản sao không gồm tệp đính kèm.')){say('Đã hủy.');return}
+ const name=action==='folder'?prompt('Tên thư mục mới trong kho')?.trim():'';
+ if(action==='folder'&&!name){say('Đã hủy.');return}
+ const d=await api(action,{name});
+ if(action==='health')output('Sheets '+(d.sheet?'✓':'✗')+' · Drive '+(d.drive?'✓':'✗')+' · Khóa Gemini '+(d.geminiKey?'đã đặt':'chưa đặt'));
+ if(action==='backup')link($('out'),'Mở bản sao bảng tính ↗',d);
+ if(action==='logs'){if(!d.length)output('Chưa có nhật ký.');for(const row of d)output(row.join(' · '))}
+ if(action==='folders')for(const dir of [d.root,...d.folders]){link(output(''),dir.name,dir.url);for(const child of dir.children||[])link(output('↳ '),child.name,child.url)}
+ if(action==='folder')output(d.created?'Đã tạo thư mục.':'Thư mục đã tồn tại.');
+ say('Đã hoàn tất.')
+});

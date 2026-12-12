@@ -1,33 +1,33 @@
-document.querySelector('#direct').href=GAS;
-const el=s=>document.querySelector(s), [type,year]=document.querySelectorAll('select'), q=el('input');
-let rows=[],page=0;
-el('#old').href=GAS;
-const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+$('legacy').href=GAS;
+let rows=[],fav=false,busy=false,ready=false,stars=new Set();
+try{stars=new Set(JSON.parse(localStorage.getItem('kv7')||'[]'))}catch{}
+const filters=['agency','type','year'];
 function render(){
- const words=norm(q.value.trim()).split(/\s+/);
- const hits=rows.filter(r=>(!type.value||r.type===type.value)&&(!year.value||r.year===year.value)&&words.every(w=>r.key.includes(w)));
- el('#status').textContent=hits.length+' văn bản công khai';
- el('#list').replaceChildren();
- for(const r of hits.slice(page*12,page*12+12)){
-  const card=document.createElement('article');
-  const add=(tag,t)=>{const n=document.createElement(tag);n.textContent=t;card.append(n);return n};
-  add('b',[r.number,r.date].filter(Boolean).join(' · '));add('h3',r.subject||r.type);add('div',r.agency);
-  if(/^[\w-]+$/.test(r.id)&&r.id)add('a','Xem văn bản ↗').href='https://drive.google.com/file/d/'+r.id+'/view';
-  el('#list').append(card);
- }
- el('nav').hidden=hits.length<=12; el('span').textContent=(page+1)+' / '+Math.ceil(hits.length/12);
- el('#prev').disabled=!page;el('#next').disabled=(page+1)*12>=hits.length;
+ if(!ready)return;
+ const hits=rows.filter(r=>(!fav||stars.has(r.id))&&filters.every(k=>!$(k).value||$(k).value===r[k])&&matches(r));
+ $('count').textContent=hits.length+' kết quả';
+ stat([['Văn bản',rows.length],['Cơ quan',new Set(rows.map(r=>r.agency).filter(Boolean)).size],['Đã lưu',rows.filter(r=>stars.has(r.id)).length]]);
+ cards(hits,(r,bar)=>button(bar,stars.has(r.id)?'★ Bỏ lưu':'☆ Lưu',()=>{
+  if(stars.has(r.id))stars.delete(r.id);else stars.add(r.id);
+  try{localStorage.setItem('kv7',JSON.stringify([...stars]))}catch{}render()
+ }));
 }
 function refresh(){page=0;render()}
-el('#prev').onclick=()=>{page--;render()};el('#next').onclick=()=>{page++;render()};
-el('#reset').onclick=()=>{q.value=type.value=year.value='';refresh()};
-type.onchange=year.onchange=refresh;
-el('form').onsubmit=e=>{e.preventDefault();refresh()};
-function enable(on){document.querySelectorAll('input,select,button').forEach(b=>b.disabled=!on)}
-enable(false);
-fetch(GAS+'?api=publicV1',{credentials:'omit',signal:AbortSignal.timeout(18000)}).then(r=>r.json()).then(data=>{
- if(!Array.isArray(data))throw Error();
- rows=data.map(r=>({...r,key:norm([r.subject,r.number,r.type,r.agency,r.date].join(' '))}));
- for(const [select,k] of [[type,'type'],[year,'year']])for(const v of [...new Set(rows.map(r=>r[k]).filter(Boolean))].sort())select.add(new Option(v,v));
- if(rows.length){el('#gateway').hidden=true;el('#search').hidden=false}enable(true);refresh()
-}).catch(()=>{el('#status').textContent='Danh mục công khai chưa kết nối. Có thể tra cứu tại kho gốc.';enable(false)});
+function mode(saved){fav=saved;$('all').className=fav?'light':'';$('saved').className=fav?'':'light';refresh()}
+$('all').onclick=()=>mode(false);$('saved').onclick=()=>mode(true);
+$('reset').onclick=()=>{for(const k of [...filters,'q'])$(k).value='';mode(false)};
+$('find').onsubmit=e=>{e.preventDefault();if(!ready)load();else refresh()};
+$('q').oninput=refresh;filters.forEach(k=>$(k).onchange=refresh);
+async function load(retry=true){
+ if(busy)return;busy=true;$('reload').disabled=true;$('status').textContent='Đang cập nhật…';
+ try{
+  const data=await request();if(!Array.isArray(data))throw Error('Chưa có API danh mục. Hãy mở kho gốc.');
+  rows=data;ready=true;
+  for(const k of filters){const s=$(k),v=s.value;s.length=1;
+   const opts=[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+   if(k==='year')opts.reverse();for(const item of opts)s.add(new Option(item,item));if(opts.includes(v))s.value=v}
+  $('status').textContent='Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN');render()
+ }catch(e){$('status').textContent=(ready?'Đang xem bản cũ. ':'')+e.message;if(retry)setTimeout(()=>load(false),8000)}
+ finally{busy=false;$('reload').disabled=false}
+}
+$('reload').onclick=()=>load();window.addEventListener('online',()=>load());setInterval(()=>{if(!document.hidden)load(false)},180000);load();

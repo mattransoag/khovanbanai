@@ -1,1 +1,14 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quản trị kho</title><link rel="stylesheet" href="style.css"><main><section><small>KHO VĂN BẢN AI</small><h1>Quản trị kho</h1><p>Đăng nhập trên Google Apps Script để tải lên và quản lý văn bản.</p><a id="admin">Mở trang quản trị ↗</a></section><p><a href="./index.html">← Quay lại tra cứu</a></p></main><script src="config.js"></script><script>document.querySelector('#admin').href=GAS+'?page=admin'</script></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Kho văn bản AI • Quản trị</title><link rel="stylesheet" href="style.css?v=70"></head><body>
+<header><a class="brand" href="index.html"><i>▤</i> Kho văn bản AI <small>V7.0</small></a><a href="index.html">← Tra cứu</a></header>
+<main><form id="login" class="hero"><small>QUẢN TRỊ HỆ THỐNG</small><h1>Đăng nhập</h1><div class="line"><input type="password" id="pw" autocomplete="current-password" required placeholder="Mật khẩu quản trị" aria-label="Mật khẩu"><button>Đăng nhập</button></div></form>
+<div class="line"><b id="status" role="status">Phiên làm việc tối đa 30 phút.</b><a id="legacy">Quản trị GAS ↗</a><button hidden id="logout">Đăng xuất</button></div>
+<div id="panel" hidden><div id="stats" class="stats"></div>
+<div class="line" id="tabs"></div>
+<section id="upload" hidden><h2>Tải văn bản</h2><p>PDF, DOC, DOCX · tối đa 10 MB mỗi tệp. Tệp mới mặc định nội bộ.</p>
+<label id="drop">Kéo tệp vào đây hoặc chọn từ máy<input type="file" id="files" accept=".doc,.docx,.pdf" multiple></label>
+<div class="line"><label><input type="checkbox" id="ai"> Cho phép gửi các tệp này đến Gemini để phân loại</label><button id="start">Bắt đầu tải</button></div><div id="progress"></div></section>
+<section id="tools" hidden><div class="line"><button id="health">Kiểm tra kết nối</button><button id="backup">Sao lưu bảng tính</button><button id="logs">Nhật ký</button><button id="folders">Thư mục</button><button id="folder">Tạo thư mục</button></div><div id="out"></div></section>
+<div id="documents"><input type="search" id="q" placeholder="Tìm trong danh mục quản trị…" aria-label="Tìm trong kho"><div id="rows"></div><nav id="pager"></nav></div>
+</div></main>
+<dialog id="editor"><form id="edit"><h2 id="title"></h2><div id="fields"></div><div class="line"><button>Lưu</button><button type="button" id="cancel" class="light">Hủy</button></div></form></dialog>
+<script src="config.js"></script><script src="common.js?v=70"></script><script src="admin.js?v=70"></script></body></html>
