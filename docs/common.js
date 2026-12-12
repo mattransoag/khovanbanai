@@ -36,14 +36,18 @@ async function request(payload,endpoint='publicV1'){
  finally{clearTimeout(timer)}
 }
 let settings={size:12,minutes:3,stats:true};
+function unit72(value){
+ const name=String(value||'').trim();
+ return !name||norm(name)==='mat tran to quoc viet nam'?'Mặt trận Tổ quốc Việt Nam tỉnh An Giang':name;
+}
 function applyConfig(c={}){
  settings={...settings,...c};
  if(c.site)$('site').textContent=c.site;
- if(c.unit)$('unit').textContent=c.unit;
+ $('unit').textContent=unit72(c.unit);
  if(c.color)document.documentElement.style.setProperty('--navy',c.color);
  for(const id of ['logo','loginlogo'])if($(id))$(id).src=c.logo||'mttq.svg';
  document.querySelector('.hero').style.backgroundImage=c.banner?'linear-gradient(90deg,#091c39ef,#0e254eb0),url("'+c.banner+'")':'';
- $('foot').textContent=[c.footer||'Kho văn bản AI · V7.1 PRO',c.contact].filter(Boolean).join('  |  ');
+ $('foot').textContent=[c.footer||'Kho văn bản AI · V7.2 PRO',c.contact].filter(Boolean).join('  |  ');
  $('stats').hidden=c.stats===false
 }
 function theme(d){document.body.classList.toggle('dark',d);$('night').textContent=d?'☀ Sáng':'☾ Tối'}

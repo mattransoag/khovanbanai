@@ -4,7 +4,7 @@ let reader=false,pro=false;const selected=new Set();
 let token='',rows=[],tab='Kho văn bản',timer,working=false;
 const say=s=>$('status').textContent=s;
 function end(){
- clearTimeout(timer);selected.clear();$('preview').close();token='';rows=[];page=0;tab='Kho văn bản';
+ clearTimeout(timer);selected.clear();$('action').value='';$('preview').close();token='';rows=[];page=0;tab='Kho văn bản';
  $('login').hidden=false;$('panel').hidden=$('logout').hidden=true;
  $('editor').close();$('files').value=$('q').value=$('pw').value='';$('ai').checked=false;
  for(const k of ['dashboard','prefs','results','rows','fields','progress','out','stats','pager'])$(k).replaceChildren();
@@ -37,11 +37,11 @@ $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
 })};
 $('logout').onclick=()=>{request({v:7,token,action:'logout'}).catch(()=>{});end()};
 async function load(msg='Đã đồng bộ danh mục.'){
- rows=await api('list');selected.clear();render();say(msg)
+ rows=await api('list');selected.clear();$('action').value='';render();say(msg)
 }
 function show(name){
  if(working&&name!=='Tổng quan')return;
- selected.clear();$('results').replaceChildren();$('scope').value='';tab=name;page=0;$('q').value='';$('upload').hidden=tab!=='Tải lên';$('tools').hidden=tab!=='Hệ thống';
+ selected.clear();$('action').value='';$('results').replaceChildren();$('scope').value='';tab=name;page=0;$('q').value='';$('upload').hidden=tab!=='Tải lên';$('tools').hidden=tab!=='Hệ thống';
  $('documents').hidden=!['Kho văn bản','Thùng rác'].includes(tab);
  $('dashboard').hidden=tab!=='Tổng quan';$('prefs').hidden=tab!=='Cấu hình';
  $('ops').hidden=reader||tab!=='Kho văn bản';
@@ -67,7 +67,6 @@ function render(){
    button(bar,'Chỉnh sửa',()=>run(async()=>{
     const data=await form('Sửa danh mục chính',r,[['agency','Cơ quan'],['type','Loại văn bản',true],['subject','Trích yếu'],['number','Số ký hiệu']],true);
     if(!data){say('Đã hủy.');return}
-    if(data.published&&!confirm('Công khai thông tin và liên kết tệp trên Internet? Quyền xem tệp Drive giữ nguyên.')){say('Đã hủy.');return}
     await api('edit',{...data,id:r.id,rev:r.rev});await load('Đã lưu danh mục chính.')
    }))
   }
@@ -78,14 +77,14 @@ function render(){
   }))
  })
 }
-$('scope').onchange=$('q').oninput=()=>{selected.clear();page=0;render()};
+$('scope').onchange=$('q').oninput=()=>{selected.clear();$('action').value='';page=0;render()};
 function form(title,values,fields,pub=false){
  return new Promise(resolve=>{
   $('title').textContent=title;$('fields').replaceChildren();
   for(const [key,label,optional] of fields){
    const input=node('input','',node('label',label,$('fields')));input.name=key;if(['old','pass','confirm'].includes(key)){input.type='password';input.autocomplete='new-password'}input.required=!optional;input.value=values[key]||'';input.maxLength=3000
   }
-  if(pub){const box=node('input','',node('label','Cho phép công khai thông tin và liên kết ',$('fields')));box.type='checkbox';box.name='published';box.checked=values.published}
+  if(pub){const box=node('input','',node('label','Công khai thông tin và liên kết trên Internet khi lưu ',$('fields')));box.type='checkbox';box.name='published';box.checked=values.published}
   let result=null;
   $('edit').onsubmit=e=>{e.preventDefault();result=Object.fromEntries(new FormData($('edit')));if(pub)result.published=!!result.published;$('editor').close()};
   $('editor').onclose=()=>{resolve(result);$('fields').replaceChildren()};

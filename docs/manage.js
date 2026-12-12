@@ -1,5 +1,11 @@
 const effects=['Chưa xác minh','Còn hiệu lực','Hết hiệu lực','Hết hiệu lực một phần','Được sửa đổi, bổ sung','Được thay thế'];
-const updateCount=()=>$('picked').textContent=selected.size+' đã chọn';
+function updateCount(){
+ const n=selected.size,kind=$('action').value;
+ $('picked').textContent=n+' đã chọn';
+ $('apply').disabled=!n||!kind;
+ $('apply').textContent=kind==='publish'?'Công khai '+n+' văn bản':'Thực hiện';
+}
+$('action').onchange=updateCount;
 function filteredAdmin(){return rows.filter(r=>r.deleted===(tab==='Thùng rác')&&matches(r)&&(!$('scope').value||r.published===($('scope').value==='yes')))}
 function dashboard(live){
  const d=$('dashboard');d.replaceChildren();if(tab!=='Tổng quan')return;
@@ -28,6 +34,7 @@ function choose71(title,options){
 $('apply').onclick=()=>run(async()=>{
  const kind=$('action').value,items=filteredAdmin().filter(r=>selected.has(r.id)),n=items.length,out=$('results');out.replaceChildren();
  const cancel=()=>say('Đã hủy.');
+ if(!kind)throw Error('Hãy chọn tác vụ.');
  if(!n)throw Error('Hãy chọn văn bản trước.');
  if(kind==='export'){excel71(items);return say('Đã xuất Excel.')}
  if(kind==='download'){
@@ -53,7 +60,7 @@ $('apply').onclick=()=>run(async()=>{
   folder=await choose71('Thư mục đích',folders.map(r=>[r.id,r.name]));if(!folder)return cancel();
   label+=' • '+folders.find(r=>r.id===folder).name+' (quyền kế thừa có thể thay đổi)'
  }
- if(!confirm(label+' cho '+n+' văn bản trên tất cả các trang đã chọn? '+(kind==='publish'?'Thông tin và liên kết sẽ xuất hiện trên Internet. Quyền Drive giữ nguyên.':'')))return cancel();
+ if(kind!=='publish'&&!confirm(label+' cho '+n+' văn bản đã chọn?'))return cancel();
  let done=0;
  try{
   for(let i=0;i<n;i+=50){
@@ -66,7 +73,7 @@ $('apply').onclick=()=>run(async()=>{
 async function preferences(){
  const d=$('prefs');d.replaceChildren();
  if(!pro){node('p','Cập nhật Code.gs V7.1 để mở trung tâm cấu hình. Các chức năng V7.0 vẫn dùng được.',d);return say('GAS đang ở V7.0.')}
- const cfg=await api('settings');const f=node('form','',d);
+ const cfg=await api('settings');cfg.unit=unit72(cfg.unit);const f=node('form','',d);
  const group=t=>node('h3',t,f);
  function field(key,label,type='text'){
   const i=node('input','',node('label',label+' ',f));i.type=type;i.name=key;
