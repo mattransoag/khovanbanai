@@ -1,12 +1,13 @@
 'use strict';
 $('legacy').href=GAS+'?page=admin';
+let reader=false,pro=false;const selected=new Set();
 let token='',rows=[],tab='Kho văn bản',timer,working=false;
 const say=s=>$('status').textContent=s;
 function end(){
- clearTimeout(timer);token='';rows=[];page=0;tab='Kho văn bản';
+ clearTimeout(timer);selected.clear();$('preview').close();token='';rows=[];page=0;tab='Kho văn bản';
  $('login').hidden=false;$('panel').hidden=$('logout').hidden=true;
  $('editor').close();$('files').value=$('q').value=$('pw').value='';$('ai').checked=false;
- for(const k of ['rows','fields','progress','out','stats','pager'])$(k).replaceChildren();
+ for(const k of ['dashboard','prefs','results','rows','fields','progress','out','stats','pager'])$(k).replaceChildren();
  say('Phiên đã kết thúc. Vui lòng đăng nhập lại.')
 }
 async function api(action,body={}){
@@ -22,30 +23,45 @@ async function run(fn){
  try{await fn()}catch(e){say(e.message)}finally{working=false}
 }
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
- const check=await request(null,'version7').catch(()=>null);
+ const check=await versionPromise||await request(null,'version7').catch(()=>null);
  if(check?.version!==7){$('pw').value='';throw Error('Chưa kết nối được GAS V7. Mật khẩu chưa được gửi. Dùng Quản trị GAS trong lúc chờ cập nhật.')}
+ pro=check.minor>=1;
+ const user=$('user').value.trim().toLowerCase();
+ if(!pro&&user!=='admin')throw Error('Cần cập nhật GAS V7.1 để dùng tài khoản đọc.');
  const password=$('pw').value;$('pw').value='';
- const a=await api('login',{password});if(!a.token)throw Error('Không thể đăng nhập.');
- token=a.token;timer=setTimeout(end,Math.min(30,a.expiresMinutes||30)*60000);
+ const a=await api('login',{password,user});if(!a.token)throw Error('Không thể đăng nhập.');
+ reader=!!a.reader;token=a.token;timer=setTimeout(end,Math.min(120,a.expiresMinutes||30)*60000);
  $('login').hidden=true;$('panel').hidden=$('logout').hidden=false;
- show(tab);await load()
+ for(const b of $('tabs').children)b.hidden=reader&&!['Kho văn bản','↻ Đồng bộ','Tổng quan'].includes(b.textContent);
+ show('Tổng quan');await load(pro?'Đã đồng bộ danh mục.':'GAS 7.0 đang hoạt động. Cập nhật GAS 7.1 để dùng đủ tính năng.')
 })};
 $('logout').onclick=()=>{request({v:7,token,action:'logout'}).catch(()=>{});end()};
 async function load(msg='Đã đồng bộ danh mục.'){
- rows=await api('list');render();say(msg)
+ rows=await api('list');selected.clear();render();say(msg)
 }
 function show(name){
- tab=name;page=0;$('q').value='';$('upload').hidden=tab!=='Tải lên';$('tools').hidden=tab!=='Hệ thống';
- $('documents').hidden=!$('upload').hidden||!$('tools').hidden;
+ if(working&&name!=='Tổng quan')return;
+ selected.clear();$('results').replaceChildren();$('scope').value='';tab=name;page=0;$('q').value='';$('upload').hidden=tab!=='Tải lên';$('tools').hidden=tab!=='Hệ thống';
+ $('documents').hidden=!['Kho văn bản','Thùng rác'].includes(tab);
+ $('dashboard').hidden=tab!=='Tổng quan';$('prefs').hidden=tab!=='Cấu hình';
+ $('ops').hidden=reader||tab!=='Kho văn bản';
+ if(tab==='Cấu hình')run(preferences);
+ 
  for(const b of $('tabs').children)b.className=b.textContent===tab?'':'light';
  render()
 }
-for(const label of ['Kho văn bản','Tải lên','Thùng rác','Hệ thống'])button($('tabs'),label,()=>show(label));
+for(const label of ['Tổng quan','Kho văn bản','Tải lên','Thùng rác','Hệ thống','Cấu hình'])button($('tabs'),label,()=>show(label));
 button($('tabs'),'↻ Đồng bộ',()=>run(()=>load()));
 function render(){
  const live=rows.filter(r=>!r.deleted);
  stat([['Trong kho',live.length],['Công khai',live.filter(r=>r.published).length],['Thùng rác',rows.length-live.length]]);
- cards(rows.filter(r=>r.deleted===(tab==='Thùng rác')&&matches(r)),(r,bar)=>{
+ dashboard(live);updateCount();
+ cards(filteredAdmin(),(r,bar)=>{
+  if(reader)return;
+  if(!r.deleted){
+   const chk=node('input','',node('label','Chọn ',bar));chk.type='checkbox';chk.checked=selected.has(r.id);
+   chk.onchange=()=>{if(chk.checked)selected.add(r.id);else selected.delete(r.id);updateCount()}
+  }
   if(!r.deleted){
    node('small',r.published?'CÔNG KHAI':'NỘI BỘ',bar);
    button(bar,'Chỉnh sửa',()=>run(async()=>{
@@ -62,12 +78,12 @@ function render(){
   }))
  })
 }
-$('q').oninput=()=>{page=0;render()};
+$('scope').onchange=$('q').oninput=()=>{selected.clear();page=0;render()};
 function form(title,values,fields,pub=false){
  return new Promise(resolve=>{
   $('title').textContent=title;$('fields').replaceChildren();
   for(const [key,label,optional] of fields){
-   const input=node('input','',node('label',label,$('fields')));input.name=key;input.required=!optional;input.value=values[key]||'';input.maxLength=3000
+   const input=node('input','',node('label',label,$('fields')));input.name=key;if(['old','pass','confirm'].includes(key)){input.type='password';input.autocomplete='new-password'}input.required=!optional;input.value=values[key]||'';input.maxLength=3000
   }
   if(pub){const box=node('input','',node('label','Cho phép công khai thông tin và liên kết ',$('fields')));box.type='checkbox';box.name='published';box.checked=values.published}
   let result=null;
