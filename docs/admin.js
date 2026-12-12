@@ -4,7 +4,7 @@ let reader=false,pro=false;const selected=new Set();
 let token='',rows=[],tab='Kho văn bản',timer,working=false;
 const say=s=>$('status').textContent=s;
 function end(){
- clearTimeout(timer);selected.clear();$('action').value='';$('preview').close();token='';rows=[];page=0;tab='Kho văn bản';
+ resetScan74();clearTimeout(timer);selected.clear();$('action').value='';$('preview').close();token='';rows=[];page=0;tab='Kho văn bản';
  $('login').hidden=false;$('panel').hidden=$('logout').hidden=true;
  $('editor').close();$('files').value=$('q').value=$('pw').value='';$('ai').checked=false;
  for(const k of ['dashboard','prefs','results','rows','fields','progress','out','stats','pager'])$(k).replaceChildren();
@@ -33,15 +33,16 @@ $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
  reader=!!a.reader;token=a.token;timer=setTimeout(end,Math.min(120,a.expiresMinutes||30)*60000);
  $('login').hidden=true;$('panel').hidden=$('logout').hidden=false;
  for(const b of $('tabs').children)b.hidden=reader&&!['Kho văn bản','↻ Đồng bộ','Tổng quan'].includes(b.textContent);
- show('Tổng quan');await load(pro?'Đã đồng bộ danh mục.':'GAS 7.0 đang hoạt động. Cập nhật GAS 7.1 để dùng đủ tính năng.')
+ show(location.hash==='#upload'&&!reader?'Tải lên':location.hash==='#personal'||reader?'Kho văn bản':'Tổng quan',true);await load(pro?'Đã đồng bộ danh mục.':'GAS 7.0 đang hoạt động. Cập nhật GAS 7.1 để dùng đủ tính năng.')
 })};
 $('logout').onclick=()=>{request({v:7,token,action:'logout'}).catch(()=>{});end()};
 async function load(msg='Đã đồng bộ danh mục.'){
  rows=await api('list');selected.clear();$('action').value='';render();say(msg)
 }
-function show(name){
- if(working&&name!=='Tổng quan')return;
+function show(name,initial=false){
+ if(working&&!initial)return;
  selected.clear();$('action').value='';$('results').replaceChildren();$('scope').value='';tab=name;page=0;$('q').value='';$('upload').hidden=tab!=='Tải lên';$('tools').hidden=tab!=='Hệ thống';
+ if(window.active74)window.active74(name==='Tải lên'?2:4);
  $('documents').hidden=!['Kho văn bản','Thùng rác'].includes(tab);
  $('dashboard').hidden=tab!=='Tổng quan';$('prefs').hidden=tab!=='Cấu hình';
  $('ops').hidden=reader||tab!=='Kho văn bản';
@@ -95,7 +96,7 @@ $('drop').ondragover=e=>e.preventDefault();
 $('drop').ondrop=e=>{e.preventDefault();$('files').files=e.dataTransfer.files};
 function encode(file){return new Promise((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=()=>fail(Error('Lỗi đọc tệp.'));f.readAsDataURL(file)})}
 $('start').onclick=()=>run(async()=>{
- const files=[...$('files').files],ai=$('ai').checked;
+ const files=[...scanFiles74,...$('files').files],ai=$('ai').checked;
  if(!files.length)throw Error('Hãy chọn tệp trước.');
  $('progress').replaceChildren();let saved=0;
  const meter=node('progress','',$('progress'));meter.max=files.length;meter.value=0;
@@ -112,7 +113,7 @@ $('start').onclick=()=>run(async()=>{
     if(!meta){item.textContent=f.name+' • Đã bỏ qua';continue}
     result=await api('manual',{file,meta})
    }
-   if(result.ok)saved++;
+   if(result.ok){saved++;const idx=scanFiles74.indexOf(f);if(idx>=0){scanFiles74.splice(idx,1);queue74()}}
    item.textContent=f.name+' • '+(result.ok?'Đã lưu':result.message||'Chưa lưu')
   }catch(e){item.textContent=f.name+' • '+e.message}finally{meter.value++;status.textContent=meter.value+' / '+files.length+' tệp đã xử lý'}
  }

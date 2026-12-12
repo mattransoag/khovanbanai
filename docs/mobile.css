@@ -1,0 +1,30 @@
+#dock,#splash74{display:none}#tips{max-width:min(92vw,470px)}#scanner{border:1px solid #bbcedf;padding:15px;border-radius:14px;margin-block:12px}#scanner summary{cursor:pointer;font-weight:600}#pages{display:flex;gap:10px;overflow-x:auto;padding-bottom:5px}#pages img{display:block;object-fit:contain;width:115px;height:135px;background:#e4eafa;border-radius:9px}#pages button{width:115px;font-size:12px;padding:9px 1px}.pick{position:relative;display:inline-flex;align-items:center;padding:12px 15px;margin:0;overflow:hidden;background:var(--navy);color:white;border-radius:10px;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}.pick:focus-within{outline:3px solid #e8b462}#queue{overflow-wrap:anywhere}#find #voice{background:#e9f1fa;color:#153857}.dark #find #voice{background:#2b4967;color:white}
+@media(display-mode:standalone){
+.index74 #splash74{display:flex;position:fixed;inset:0;z-index:90;background:#102e55;color:white;flex-direction:column;gap:10px;justify-content:center;align-items:center;animation:hide74 .32s .55s forwards;pointer-events:none}
+#splash74 img{width:92px;height:92px}#splash74 b{font-size:24px}#splash74 span{color:#ffe2a0;font-size:14px}
+}
+@keyframes hide74{to{opacity:0;visibility:hidden}}
+@media(max-width:1024px),(pointer:coarse) and (max-width:1400px){
+ html{scroll-padding-block:15px 115px;-webkit-text-size-adjust:100%}
+ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ header{padding:calc(12px + env(safe-area-inset-top)) 4% 10px;gap:9px 12px;justify-content:flex-start}
+ header .brand{display:grid;width:100%;grid-template-columns:48px minmax(0,1fr) auto;gap:9px}#logo{width:48px;height:48px}.brand em{font-size:9px;letter-spacing:0;white-space:normal;max-width:78px;text-align:center}.brand small{font-size:10px;line-height:1.45}.brand strong{font-size:19px}
+ header>a:not(.brand){display:none}header button{padding:7px 11px;font-size:13px}header #night{margin-left:auto}
+ main{margin:16px auto 28px}button,input,select{touch-action:manipulation}input,select,#ops select,.hero select{font-size:16px}input,select,button,article button{min-height:44px}
+ #dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:50;bottom:0;left:0;right:0;gap:0;margin:0;padding:5px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));background:#fffffffa;border-top:1px solid #d8e2ee;box-shadow:0 -6px 20px #102e550b}
+ #dock button{border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#53667a;background:none;min-height:56px;padding:2px;font-weight:500}
+ #dock button[aria-current]{color:#a72018;background:#fff2eb;font-weight:700;border-radius:14px}
+ #dock svg{width:23px;height:23px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+ #dock button:nth-child(3) svg{width:33px;height:33px;padding:5px;color:white;background:var(--navy);border-radius:12px}
+ .dark #dock{background:#102237;border-color:#38506b}.dark #dock button{color:#d5e3f5}.dark #dock button[aria-current]{color:#ffdc97;background:#28435b}
+ #preview{max-height:94dvh}#preview iframe{height:59dvh}#preview.expanded iframe{height:74dvh}#preview.expanded{padding-top:calc(12px + env(safe-area-inset-top))}#pvtitle{overflow-wrap:anywhere}
+ #tabs{scrollbar-width:thin}#panel{grid-template-columns:170px minmax(0,1fr)}#ops select,#ops button{max-width:100%}footer{padding:18px 5%}
+}
+@media(max-width:620px){
+ #find{display:grid;grid-template-columns:1fr 1fr;gap:5px}#find input{grid-column:1/-1;padding:10px 6px}#voice[hidden]+button{grid-column:1/-1}#find button{padding:9px 4px}
+ .index74 .hero>.line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.index74 .hero select{min-width:0;width:100%;text-overflow:ellipsis}
+ #status{flex-basis:100%;font-size:13px}#panel .stats div{overflow-wrap:anywhere}#loginlogo{width:55px;height:55px}
+ #login .line button{width:100%}#tabs button{font-size:14px}#tabs{position:relative}#view{display:none}#ops>*{flex:1 1 120px}#action{flex-basis:100%}
+ .stats div{font-size:12px;padding:9px 5px}.signature div,.signature p{font-size:12px}#drop input{padding:8px 3px}
+}
+@media(prefers-reduced-motion:reduce){.index74 #splash74{display:none}}

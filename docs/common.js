@@ -57,18 +57,21 @@ try{theme(localStorage.kvTheme==='dark')}catch{}
 $('night').onclick=()=>{theme(!document.body.classList.contains('dark'));try{localStorage.kvTheme=document.body.classList.contains('dark')?'dark':'light'}catch{}};
 for(const id of ['logo','loginlogo'])if($(id))$(id).onerror=()=>{$(id).onerror=null;$(id).src='mttq.svg'};
 function preview71(r){
+ if(typeof seen74!=='undefined'){seen74=[r.id,...seen74.filter(k=>k!==r.id)].slice(0,30);write73('viewed',seen74)}
  const url='https://drive.google.com/file/d/'+r.id,body=$('pvbody');
  $('pvtitle').textContent=r.number||'Xem tài liệu';body.replaceChildren();
  const bar=node('div','',body);bar.className='line';
  link(bar,'Mở / In ↗',url+'/view');link(bar,'Tải xuống','https://drive.google.com/uc?export=download&id='+r.id);
  const copy=button(bar,'Sao chép liên kết',async()=>{try{await navigator.clipboard.writeText(url+'/view');copy.textContent='Đã sao chép'}catch{prompt('Liên kết',url+'/view')}});
+ if('speechSynthesis' in window)button(bar,'Đọc trích yếu',e=>speak74([r.type,r.number,r.agency,r.date,r.subject].filter(Boolean).join('. '),e.currentTarget));
+ if(typeof seen74!=='undefined')button(bar,'Chia sẻ',e=>share74(r,e.currentTarget));
  const qr=node('div','',body);button(bar,'Mã QR',()=>{if(qr.childNodes.length)qr.replaceChildren();else qr.append(qr71(url+'/view'))});
  button(bar,'Toàn màn hình',async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await frame.requestFullscreen()}
   catch{$('preview').classList.toggle('expanded')}
  });
  const frame=node('iframe','',body);frame.title='Bản xem trước Google Drive';frame.src=url+'/preview';frame.allowFullscreen=true;
- $('preview').onclose=()=>{body.replaceChildren();$('preview').classList.remove('expanded')};$('preview').showModal()
+ $('preview').onclose=()=>{window.speechSynthesis?.cancel();body.replaceChildren();$('preview').classList.remove('expanded')};$('preview').showModal()
 }
 if('serviceWorker' in navigator && location.protocol==='https:'){
  navigator.serviceWorker.register('./sw.js').catch(()=>{});

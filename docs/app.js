@@ -1,5 +1,5 @@
 $('legacy').href=GAS;
-let rows=[],fav=false,busy=false,ready=false,stars=new Set();
+let recent74=false,seen74=read73('viewed'),rows=[],fav=false,busy=false,ready=false,stars=new Set();
 try{stars=new Set(JSON.parse(localStorage.getItem('kv7')||'[]'))}catch{}
 const filters=['agency','type','year','field','effect'];
 const pins=new Set(read73('pins')),index73=new WeakMap();
@@ -63,6 +63,8 @@ async function copy73(btn,value){
 function open73(){
  const id=location.hash.slice(1);
  if(!ready||!id||id===opened)return;opened=id;
+ if(id==='saved'){mode(true);return}
+ if(id==='search'){$('q').focus();return}
  const doc=rows.find(r=>r.id===id);
  if(doc)preview71(doc);else notify73('Văn bản không có trong danh mục công khai hiện tại.')
 }
@@ -72,7 +74,7 @@ function render(){
  const from=$('fromDate').value,to=$('toDate').value,order=$('sort').value;
  const terms=norm($('q').value.trim()).split(/\s+/).filter(Boolean);
  const hits=window.filtered=rows.filter(r=>{
-  if(fav&&!stars.has(r.id)||filters.some(k=>$(k).value&&$(k).value!==r[k]))return false;
+  if(recent74&&!seen74.includes(r.id)||fav&&!stars.has(r.id)||filters.some(k=>$(k).value&&$(k).value!==r[k]))return false;
   const i=info73(r);
   if((from||to)&&(!i.date||i.date<from||to&&i.date>to))return false;
   return terms.every(t=>i.text.includes(t)||$('fuzzy').checked&&i.tokens.some(w=>near73(t,w)))
@@ -83,6 +85,7 @@ function render(){
   const x=info73(a).date,y=info73(b).date;
   return x&&y?x.localeCompare(y)*(order==='asc'?1:-1):Number(!!y)-Number(!!x)
  });
+ if(recent74)hits.sort((a,b)=>seen74.indexOf(a.id)-seen74.indexOf(b.id));
  suggestions73(hits);
  $('count').textContent=hits.length+' kết quả';
  stat([['Văn bản',rows.length],['Cơ quan',new Set(rows.map(r=>r.agency).filter(Boolean)).size],['Đã lưu',rows.filter(r=>stars.has(r.id)).length]]);
@@ -100,11 +103,16 @@ function render(){
    write73('pins',pins);$('sort').value='default';refresh()
   });
   button(bar,'Trích dẫn',e=>copy73(e.currentTarget,[r.agency,[r.type,r.number].filter(Boolean).join(' '),r.date,r.subject].filter(Boolean).join(', ')));
-  button(bar,'Chia sẻ',e=>copy73(e.currentTarget,new URL('index.html#'+r.id,location.href).href))
+  button(bar,'Chia sẻ',e=>share74(r,e.currentTarget))
  });
 }
 function refresh(){page=0;render()}
-function mode(saved){fav=saved;$('all').className=fav?'light':'';$('saved').className=fav?'':'light';refresh()}
+function mode(saved,recent=false){recent74=recent;fav=saved;
+ $('history74').className=recent?'':'light';$('erase74').hidden=!recent;
+ if(window.active74)window.active74(saved?3:0);
+ $('all').className=fav||recent?'light':'';$('saved').className=fav?'':'light';refresh()}
+$('history74').onclick=()=>mode(false,true);
+$('erase74').onclick=()=>{seen74=[];write73('viewed',seen74);refresh()};
 $('all').onclick=()=>mode(false);$('saved').onclick=()=>mode(true);
 $('reset').onclick=()=>{$('sort').value='default';$('fuzzy').checked=false;for(const k of [...filters,'q','fromDate','toDate'])$(k).value='';mode(false)};
 $('find').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){history73=[q,...history73.filter(v=>v!==q)].slice(0,5);write73('history',history73)}if(!ready)load();else refresh()};
