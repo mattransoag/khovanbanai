@@ -79,9 +79,10 @@ function render(){
  })
 }
 $('scope').onchange=$('q').oninput=()=>{selected.clear();$('action').value='';page=0;render()};
-function form(title,values,fields,pub=false){
+function form(title,values,fields,pub=false,notice=""){
  return new Promise(resolve=>{
   $('title').textContent=title;$('fields').replaceChildren();
+  if(notice)node('p',notice,$('fields')).setAttribute('role','status');
   for(const [key,label,optional] of fields){
    const input=node('input','',node('label',label,$('fields')));input.name=key;if(['old','pass','confirm'].includes(key)){input.type='password';input.autocomplete='new-password'}input.required=!optional;input.value=values[key]||'';input.maxLength=3000
   }
@@ -129,13 +130,15 @@ $('start').onclick=()=>run(async()=>{
    if(!/\.(pdf|docx?)$/i.test(f.name)||!f.size||f.size>10485760)throw Error('Tệp trống, sai định dạng hoặc quá 10 MB.');
    const file={name:f.name,mimeType:f.type,base64:await encode(f)};
    let result=ai?await send('upload',{file}):{needsReview:true};
+   const reason=ai&&result.needsReview?(result.aiReason||result.metadata?.aiError||'Gemini chưa điền đủ thông tin. Hãy kiểm tra nhật ký.'):'';
+   const trace=typeof result.aiTrace==='string'?result.aiTrace:'';
    if(result.needsReview){
-    item.textContent=f.name+" • Chờ nhập thông tin";const meta=await form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]]);
-    if(!meta){item.textContent=f.name+' • Đã bỏ qua';continue}
+    item.textContent=f.name+" • Chờ nhập thông tin";const meta=await form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]],false,reason);
+    if(!meta){item.textContent=f.name+' • Đã bỏ qua'+(reason?' • '+reason:'');continue}
     result=await send('manual',{file,meta})
    }
    if(result.ok){saved++;const idx=scanFiles74.indexOf(f);if(idx>=0){scanFiles74.splice(idx,1);queue74()}}
-   item.textContent=f.name+' • '+(result.ok?'Đã lưu':result.message||'Chưa lưu')
+   item.textContent=f.name+' • '+(result.ok?'Đã lưu'+(result.manual?' thủ công':trace?' • '+trace:''):result.message||'Chưa lưu')
   }catch(e){item.textContent=f.name+' • '+e.message}finally{meter.value++;status.textContent=meter.value+' / '+files.length+' tệp đã xử lý'}
  }
  if(saved||files.length>1)$('files').value='';
@@ -158,3 +161,4 @@ for(const action of ['health','backup','logs','folders','folder'])$(action).oncl
  if(action==='folder')output(d.created?'Đã tạo thư mục.':'Thư mục đã tồn tại.');
  say('Đã hoàn tất.')
 });
+
