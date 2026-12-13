@@ -130,6 +130,6 @@ async function preferences(){
   await api('account',v);await preferences()
  });
  const users=await api('accounts');for(const u of users)button(node('p',u.name+' · '+(u.unit||'Toàn kho')+' ',d),'Thu hồi',()=>run(async()=>{if(!confirm('Thu hồi '+u.name+'?'))return say('Đã hủy.');await api('account',{user:u.name,remove:true});await preferences()}));
- say('Cấu hình hiện tại • GAS 7.1')
+ say('Cấu hình hiện tại'+(cfg.gasVersion?' • GAS '+cfg.gasVersion:' • GAS chưa báo phiên bản'))
 }
 const versionPromise=request(null,'version7').then(c=>{if(c.config){applyConfig(c.config);$('ai').disabled=!c.config.ai}return c}).catch(()=>null);
