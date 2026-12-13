@@ -8,6 +8,7 @@ function updateCount(){
 $('action').onchange=updateCount;
 function filteredAdmin(){return rows.filter(r=>r.deleted===(tab==='Thùng rác')&&matches(r)&&(!$('scope').value||r.published===($('scope').value==='yes')))}
 function dashboard(live){
+ const agencyLabel=typeof agencyGroups78==='function'?agencyGroups78(live):r=>r.agency;
  const d=$('dashboard');d.replaceChildren();if(tab!=='Tổng quan')return;
  node('h2','Tổng quan kho',d);
  const missing=live.filter(r=>!r.number||!r.date||!r.subject||!r.agency).length;
@@ -26,7 +27,7 @@ function dashboard(live){
  }
  for(const [key,label] of [['agency','Cơ quan ban hành'],['year','Năm ban hành']]){
   const counts=new Map();
-  for(const r of live){const v=r[key]||'Chưa xác định';counts.set(v,(counts.get(v)||0)+1)}
+  for(const r of live){const v=(key==='agency'?agencyLabel(r):r[key])||'Chưa xác định';counts.set(v,(counts.get(v)||0)+1)}
   node('h3',label,d);
   for(const [name,n] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,6)){
    node('p',name+' · '+n,d);const bar=node('meter','',d);bar.max=live.length;bar.value=n
