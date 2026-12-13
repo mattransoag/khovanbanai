@@ -1,6 +1,8 @@
 $('legacy').href=GAS;
 let recent74=false,seen74=read73('viewed'),rows=[],fav=false,busy=false,ready=false,stars=new Set();
 try{stars=new Set(JSON.parse(localStorage.getItem('kv7')||'[]'))}catch{}
+let agency78=r=>r.agency;
+function facet78(r,k){return k==='agency'?agency78(r):r[k]}
 const filters=['agency','type','year','field','effect'];
 const pins=new Set(read73('pins')),index73=new WeakMap();
 let history73=read73('history'),opened='';
@@ -27,7 +29,7 @@ function near73(a,b){
 }
 function info73(r){
  if(!index73.has(r)){
-  const text=norm([r.subject,r.number,r.agency,r.field,r.type,r.date].join(' '));
+  const text=norm([r.subject,r.number,r.agency,agency78(r),agency78(r).replace(/MTTQ/g,'Mặt trận Tổ quốc'),r.field,r.type,r.date].join(' '));
   index73.set(r,{text,date:date73(r.date),tokens:text.split(/[^a-z0-9]+/).filter(Boolean)})
  }
  return index73.get(r)
@@ -74,7 +76,7 @@ function render(){
  const from=$('fromDate').value,to=$('toDate').value,order=$('sort').value;
  const terms=norm($('q').value.trim()).split(/\s+/).filter(Boolean);
  const hits=window.filtered=rows.filter(r=>{
-  if(recent74&&!seen74.includes(r.id)||fav&&!stars.has(r.id)||filters.some(k=>$(k).value&&$(k).value!==r[k]))return false;
+  if(recent74&&!seen74.includes(r.id)||fav&&!stars.has(r.id)||filters.some(k=>$(k).value&&$(k).value!==facet78(r,k)))return false;
   const i=info73(r);
   if((from||to)&&(!i.date||i.date<from||to&&i.date>to))return false;
   return terms.every(t=>i.text.includes(t)||$('fuzzy').checked&&i.tokens.some(w=>near73(t,w)))
@@ -88,7 +90,7 @@ function render(){
  if(recent74)hits.sort((a,b)=>seen74.indexOf(a.id)-seen74.indexOf(b.id));
  suggestions73(hits);
  $('count').textContent=hits.length+' kết quả';
- stat([['Văn bản',rows.length],['Cơ quan',new Set(rows.map(r=>r.agency).filter(Boolean)).size],['Đã lưu',rows.filter(r=>stars.has(r.id)).length]]);
+ stat([['Văn bản',rows.length],['Cơ quan',new Set(rows.map(agency78).filter(Boolean)).size],['Đã lưu',rows.filter(r=>stars.has(r.id)).length]]);
  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
  cards(hits,(r,bar)=>{
   const age=(Date.parse(today)-Date.parse(info73(r).date))/86400000;
@@ -126,8 +128,9 @@ async function load(retry=true){
   if(pack.config)applyConfig(pack.config);
   if(!Array.isArray(data))throw Error('Chưa có API danh mục. Hãy mở kho gốc.');
   rows=data;ready=true;window.hasPublic=rows.length>0;
+  agency78=typeof agencyGroups78==='function'?agencyGroups78(rows):r=>r.agency;
   for(const k of filters){const s=$(k),v=s.value;s.length=1;
-   const opts=[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+   const opts=[...new Set(rows.map(r=>facet78(r,k)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
    if(k==='year')opts.reverse();for(const item of opts)s.add(new Option(item,item));if(opts.includes(v))s.value=v}
   $('status').textContent='Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});render();open73()
  }catch(e){if(!ready)$('rows').replaceChildren();$('status').textContent=(ready?'Đang xem bản cũ. ':'')+e.message;if(retry)setTimeout(()=>load(false),8000)}
