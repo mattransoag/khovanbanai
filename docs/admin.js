@@ -10,9 +10,9 @@ function end(){
  for(const k of ['dashboard','prefs','results','rows','fields','progress','out','stats','pager'])$(k).replaceChildren();
  say('Phiên đã kết thúc. Vui lòng đăng nhập lại.')
 }
-async function api(action,body={}){
+async function api(action,body={},signal){
  const session=token;
- const res=await request({v:7,token,action,...body});
+ const res=signal?await uploadRequest({v:7,token,action,...body},signal):await request({v:7,token,action,...body});
  if(session!==token)throw Error('Phiên đã thay đổi.');
  if(res.error){if(res.error.includes('Phiên Admin'))end();throw Error(res.error)}
  if(!('data' in res))throw Error('Cần cập nhật GAS V7.0.');
@@ -94,30 +94,55 @@ function form(title,values,fields,pub=false){
 }
 $('drop').ondragover=e=>e.preventDefault();
 $('drop').ondrop=e=>{e.preventDefault();$('files').files=e.dataTransfer.files};
-function encode(file){return new Promise((ok,fail)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=()=>fail(Error('Lỗi đọc tệp.'));f.readAsDataURL(file)})}
+async function uploadRequest(payload,signal){
+ let res;
+ try{res=await fetch(GAS,{credentials:'omit',cache:'no-store',method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),signal})}
+ catch{throw Error('Mất kết nối với Google Apps Script.')}
+ if(!res.ok)throw Error('Máy chủ trả về HTTP '+res.status+'.');
+ try{return await res.json()}catch{throw Error('Phản hồi không hợp lệ. Kiểm tra triển khai GAS.')}
+}
+function encode(file){return new Promise((ok,fail)=>{const f=new FileReader();f.onabort=()=>fail(Error('Đã dừng đọc tệp.'));f.onload=()=>ok(f.result.split(',')[1]);f.onerror=()=>fail(Error('Lỗi đọc tệp.'));f.readAsDataURL(file)})}
+$('start').insertAdjacentHTML('afterend','<button type="button" id="manualUpload" class="light">Nhập thông tin và tải không dùng Gemini</button>');
+$('manualUpload').onclick=()=>{if(!working){$('ai').checked=false;$('start').click()}};
 $('start').onclick=()=>run(async()=>{
  const files=[...scanFiles74,...$('files').files],ai=$('ai').checked;
  if(!files.length)throw Error('Hãy chọn tệp trước.');
+ const controls=['start','manualUpload','files','ai'].map($);
+ controls.forEach(el=>el.disabled=true);
+ try{
  $('progress').replaceChildren();let saved=0;
  const meter=node('progress','',$('progress'));meter.max=files.length;meter.value=0;
  const status=node('b','0 / '+files.length,$('progress'));
  for(const f of files){
   if(!token)return;
-  const item=node('p',f.name+' • Đang xử lý…',$('progress'));
+  const item=node('p',f.name+' • Đang đọc tệp…',$('progress'));
+  async function send(action,data){
+   const start=Date.now(), c=new AbortController();
+   const stop=button($('progress'),'Dừng chờ phản hồi',()=>c.abort());
+   const tick=()=>{item.textContent=f.name+' • '+(action==='upload'?'Đang gửi và chờ phân loại':'Đang gửi để lưu vào kho')+' • '+Math.floor((Date.now()-start)/1000)+' giây'};
+   tick();const interval=setInterval(tick,1000),limit=setTimeout(()=>c.abort(),330000);
+   try{return await api(action,data,c.signal)}
+   catch(e){throw Error((c.signal.aborted?'Đã dừng chờ.':e.message)+' Đồng bộ và kiểm tra kho trước khi gửi lại để tránh trùng tệp.')}
+   finally{clearInterval(interval);clearTimeout(limit);stop.remove()}
+  }
   try{
    if(!/\.(pdf|docx?)$/i.test(f.name)||!f.size||f.size>10485760)throw Error('Tệp trống, sai định dạng hoặc quá 10 MB.');
    const file={name:f.name,mimeType:f.type,base64:await encode(f)};
-   let result=ai?await api('upload',{file}):{needsReview:true};
+   let result=ai?await send('upload',{file}):{needsReview:true};
    if(result.needsReview){
-    const meta=await form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]]);
+    item.textContent=f.name+" • Chờ nhập thông tin";const meta=await form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]]);
     if(!meta){item.textContent=f.name+' • Đã bỏ qua';continue}
-    result=await api('manual',{file,meta})
+    result=await send('manual',{file,meta})
    }
    if(result.ok){saved++;const idx=scanFiles74.indexOf(f);if(idx>=0){scanFiles74.splice(idx,1);queue74()}}
    item.textContent=f.name+' • '+(result.ok?'Đã lưu':result.message||'Chưa lưu')
   }catch(e){item.textContent=f.name+' • '+e.message}finally{meter.value++;status.textContent=meter.value+' / '+files.length+' tệp đã xử lý'}
  }
- $('files').value='';$('ai').checked=false;if(token)await load('Đã lưu '+saved+'/'+files.length+' tệp.')
+ if(saved||files.length>1)$('files').value='';
+ $('ai').checked=false;
+ const msg='Đã lưu '+saved+'/'+files.length+' tệp.';
+ if(token){say(msg);if(saved)await load(msg)}
+ }finally{controls.forEach(el=>el.disabled=false)}
 });
 const output=text=>node('p',text,$('out'));
 for(const action of ['health','backup','logs','folders','folder'])$(action).onclick=()=>run(async()=>{
