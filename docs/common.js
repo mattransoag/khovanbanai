@@ -80,3 +80,31 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
   $('install').onclick=async()=>{await event.prompt();$('install').hidden=true}
  });
 }
+
+// Group display variants only. Original agency stays intact for edits and access control.
+function agencyGroups78(records){
+ const labels=new Map(), keys=new Map();
+ function identify(raw){
+  const name=String(raw||'').normalize('NFC').replace(/\s+/g,' ').trim();
+  let key=name.toLowerCase().replace(/[–—‑−]/g,'-').replace(/\s*-\s*/g,' - ').replace(/\s*,\s*/g,', ');
+  key=key.replace(/\bubnd\b/g,'ủy ban nhân dân').replace(/\bub(?=\s+(?:mttq|mặt trận))/g,'ủy ban')
+   .replace(/\bubmttq(vn)?\b/g,(_,vn)=>'ủy ban mttq'+(vn?' việt nam':''))
+   .replace(/mặt trận tổ quốc/g,'mttq').replace(/mttq\s*vn\b/g,'mttq việt nam')
+   .replace(/ủy ban (?:tw|tư) mttq/g,'ủy ban trung ương mttq')
+   .replace(/\bbtt\b/g,'ban thường trực');
+  const tail=key.match(/^(ủy ban (?:trung ương )?mttq .+?)(?: - |, | )ban thường trực$/);
+  if(tail)key='ban thường trực '+tail[1];
+  return key.replace(/^ban thường trực(?: - |, )(?=ủy ban )/,'ban thường trực ');
+ }
+ const standard=['Ủy ban nhân dân tỉnh An Giang','Ủy ban MTTQ Việt Nam tỉnh An Giang','Ban Thường trực Ủy ban MTTQ Việt Nam tỉnh An Giang','Ban Thường trực Ủy ban Trung ương MTTQ Việt Nam','Ủy ban Trung ương MTTQ Việt Nam','Ban Chỉ đạo chuyển đổi số Ủy ban MTTQ Việt Nam tỉnh An Giang'];
+ const preferred=new Map(standard.map(n=>[identify(n),n]));
+ for(const r of records){
+  const raw=r.agency;
+  if(keys.has(raw))continue;
+  const key=identify(raw),name=String(raw||'').normalize('NFC').trim().replace(/\s+/g,' ');
+  keys.set(raw,key);
+  const old=labels.get(key);
+  if(!old||old===old.toUpperCase()&&name!==name.toUpperCase())labels.set(key,preferred.get(key)||name)
+ }
+ return r=>labels.get(keys.get(r.agency))||''
+}
