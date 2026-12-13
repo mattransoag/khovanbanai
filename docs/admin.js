@@ -1,6 +1,6 @@
 'use strict';
 $('legacy').href=GAS+'?page=admin';
-let reader=false,pro=false;const selected=new Set();
+let fast77=false,reader=false,pro=false;const selected=new Set();
 let token='',rows=[],tab='Kho văn bản',timer,working=false;
 const say=s=>$('status').textContent=s;
 function end(){
@@ -25,7 +25,7 @@ async function run(fn){
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{
  const check=await versionPromise||await request(null,'version7').catch(()=>null);
  if(check?.version!==7){$('pw').value='';throw Error('Chưa kết nối được GAS V7. Mật khẩu chưa được gửi. Dùng Quản trị GAS trong lúc chờ cập nhật.')}
- pro=check.minor>=1;
+ fast77=check.minor>=7;pro=check.minor>=1;
  const user=$('user').value.trim().toLowerCase();
  if(!pro&&user!=='admin')throw Error('Cần cập nhật GAS V7.1 để dùng tài khoản đọc.');
  const password=$('pw').value;$('pw').value='';
@@ -114,12 +114,26 @@ $('start').onclick=()=>run(async()=>{
  $('progress').replaceChildren();let saved=0;
  const meter=node('progress','',$('progress'));meter.max=files.length;meter.value=0;
  const status=node('b','0 / '+files.length,$('progress'));
- for(const f of files){
+ const session=token;
+ let cursor=0,review=Promise.resolve(),reload=false;
+ function reviewOne(open){
+  const answer=review.then(()=>session===token?open():null);
+  review=answer.catch(()=>null);return answer
+ }
+ async function worker(){
+  while(cursor<files.length&&token===session){
+   const f=files[cursor++];
+   await processFile(f)
+  }
+ }
+ async function processFile(f){
+  const started=Date.now();
   if(!token)return;
   const item=node('p',f.name+' • Đang đọc tệp…',$('progress'));
   async function send(action,data){
+   if(session!==token)throw Error('Phiên đã thay đổi.');
    const start=Date.now(), c=new AbortController();
-   const stop=button($('progress'),'Dừng chờ phản hồi',()=>c.abort());
+   const stop=button($('progress'),'Dừng chờ • '+f.name,()=>c.abort());
    const tick=()=>{item.textContent=f.name+' • '+(action==='upload'?'Đang gửi và chờ phân loại':'Đang gửi để lưu vào kho')+' • '+Math.floor((Date.now()-start)/1000)+' giây'};
    tick();const interval=setInterval(tick,1000),limit=setTimeout(()=>c.abort(),330000);
    try{return await api(action,data,c.signal)}
@@ -129,22 +143,34 @@ $('start').onclick=()=>run(async()=>{
   try{
    if(!/\.(pdf|docx?)$/i.test(f.name)||!f.size||f.size>10485760)throw Error('Tệp trống, sai định dạng hoặc quá 10 MB.');
    const file={name:f.name,mimeType:f.type,base64:await encode(f)};
+   if(session!==token)return;
    let result=ai?await send('upload',{file}):{needsReview:true};
    const reason=ai&&result.needsReview?(result.aiReason||result.metadata?.aiError||'Gemini chưa điền đủ thông tin. Hãy kiểm tra nhật ký.'):'';
    const trace=typeof result.aiTrace==='string'?result.aiTrace:'';
    if(result.needsReview){
-    item.textContent=f.name+" • Chờ nhập thông tin";const meta=await form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]],false,reason);
-    if(!meta){item.textContent=f.name+' • Đã bỏ qua'+(reason?' • '+reason:'');continue}
+    item.textContent=f.name+" • Chờ nhập thông tin";const meta=await reviewOne(()=>form(f.name,result.metadata||{},[['coQuanBanHanh','Cơ quan'],['tenLoaiVanBan','Loại',true],['soKyHieu','Số ký hiệu'],['ngayBanHanh','Ngày ban hành (dd/mm/yyyy)'],['trichYeu','Trích yếu'],['nguoiKy','Người ký',true]],false,reason));
+    if(!meta){item.textContent=f.name+' • Đã bỏ qua'+(reason?' • '+reason:'');return}
     result=await send('manual',{file,meta})
    }
-   if(result.ok){saved++;const idx=scanFiles74.indexOf(f);if(idx>=0){scanFiles74.splice(idx,1);queue74()}}
+   if(result.ok){
+    saved++;
+    if(result.added?.id&&result.added.rev){
+     rows=[result.added,...rows.filter(r=>r.id!==result.added.id)];
+    }else reload=true;
+    const idx=scanFiles74.indexOf(f);if(idx>=0){scanFiles74.splice(idx,1);queue74()}}
    item.textContent=f.name+' • '+(result.ok?'Đã lưu'+(result.manual?' thủ công':trace?' • '+trace:''):result.message||'Chưa lưu')
+   if(result.ok){
+    const detail=result.timing?' • AI '+(result.timing.ai/1000).toFixed(1)+' s • Chờ ghi và lưu '+(result.timing.save/1000).toFixed(1)+' s':'';
+    item.textContent+=detail+' • Tổng '+((Date.now()-started)/1000).toFixed(1)+' s';
+   }
   }catch(e){item.textContent=f.name+' • '+e.message}finally{meter.value++;status.textContent=meter.value+' / '+files.length+' tệp đã xử lý'}
  }
+ await Promise.all(Array.from({length:ai&&fast77&&files.length>1?2:1},worker));
+ if(token!==session)return;
  if(saved||files.length>1)$('files').value='';
  $('ai').checked=false;
  const msg='Đã lưu '+saved+'/'+files.length+' tệp.';
- if(token){say(msg);if(saved)await load(msg)}
+ if(token){say(msg);if(saved&&reload)await load(msg);else if(saved){selected.clear();$('action').value='';render()}}
  }finally{controls.forEach(el=>el.disabled=false)}
 });
 const output=text=>node('p',text,$('out'));
