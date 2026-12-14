@@ -40,7 +40,7 @@ active74(admin74?(location.hash==='#upload'?2:4):location.hash==='#saved'?3:loca
 async function share74(r,b){
  const url=new URL('index.html#'+r.id,location.href).href;
  if(navigator.share){
-  try{await navigator.share({url,title:r.number||'Kho văn bản AI',text:r.subject||r.number||'Văn bản'});return}
+  try{await navigator.share({url,title:r.number||'Kho văn bản CĐS MTTQ An Giang',text:r.subject||r.number||'Văn bản'});return}
   catch(e){if(e.name==='AbortError')return}
  }
  await copy73(b,url)
