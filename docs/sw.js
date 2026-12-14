@@ -1,8 +1,8 @@
-const cacheKey='khovanbanai-shell-75';
-const assets=['index.html','mobile.js?v=75','mobile.css?v=74','style.css?v=74','local.js?v=74','config.js','common.js?v=80','app.js?v=78','mttq.svg','dongson.svg','app.webmanifest','icon192.png','icon512.png'];
+const cacheKey='khovanbanai-shell-76';
+const assets=['index.html','mobile.js?v=75','mobile.css?v=74','style.css?v=74','local.js?v=74','config.js','common.js?v=81','app.js?v=78','mttq.svg','dongson.svg','app.webmanifest','icon192.png','icon512.png'];
 const allowed=new Set(assets.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheKey).then(c=>c.addAll(assets)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(Promise.all([caches.delete('khovanbanai-shell-73'),caches.delete('khovanbanai-shell-74'),self.clients.claim()])));
+self.addEventListener('activate',e=>e.waitUntil(Promise.all([caches.delete('khovanbanai-shell-73'),caches.delete('khovanbanai-shell-74'),caches.delete('khovanbanai-shell-75'),self.clients.claim()])));
 self.addEventListener('fetch',e=>{
  const r=e.request,url=new URL(r.url);
  if(r.method!=='GET'||url.origin!==location.origin)return;
