@@ -49,7 +49,7 @@ function applyConfig(c={}){
  if(c.color)document.documentElement.style.setProperty('--navy',c.color);
  for(const id of ['logo','loginlogo'])if($(id))$(id).src=c.logo||'mttq.svg';
  document.querySelector('.hero').style.backgroundImage=c.banner?'linear-gradient(90deg,#091c39ef,#0e254eb0),url("'+c.banner+'")':'';
- $('foot').textContent=[c.footer||'© 2026 · '+(c.site||'Kho văn bản AI'),c.contact].filter(Boolean).join('  |  ');
+ $('foot').textContent=[c.footer||'© 2026 · '+(c.site||'Kho văn bản CĐS MTTQ An Giang'),c.contact].filter(Boolean).join('  |  ');
  $('stats').hidden=c.stats===false
 }
 function theme(d){document.body.classList.toggle('dark',d);$('night').textContent=d?'☀ Sáng':'☾ Tối'}
